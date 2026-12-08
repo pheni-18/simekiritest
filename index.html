@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>締切怨霊 - 期限切れタスク除霊システム</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: 明朝体(Shippori Mincho) & ゴシック体(Noto Sans JP) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                        serif: ['"Shippori Mincho"', 'serif'],
+                    },
+                    colors: {
+                        abyss: '#0a0c12',
+                        obsidian: '#121520',
+                        spiritBlue: '#38bdf8',
+                        ghostTeal: '#2dd4bf',
+                        cursePurple: '#a855f7',
+                        bloodRed: '#ef4444',
+                        nirvanaGold: '#fbbf24',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* カスタムアニメーションとホラー風エフェクト */
+        body {
+            background-color: #0a0c12;
+            color: #e2e8f0;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(45, 212, 191, 0.04) 0%, transparent 45%),
+                radial-gradient(circle at 85% 30%, rgba(168, 85, 247, 0.05) 0%, transparent 45%),
+                radial-gradient(circle at 50% 90%, rgba(239, 68, 68, 0.04) 0%, transparent 50%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 浮遊アニメーション（軽度・中度怨霊） */
+        @keyframes floatGentle {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(1.5deg); }
+        }
+        .animate-float-gentle {
+            animation: floatGentle 3.5s ease-in-out infinite;
+        }
+
+        /* 不気味な揺れアニメーション（特級怨霊） */
+        @keyframes curseTremble {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            15% { transform: translate(-2px, 1px) rotate(-0.8deg); }
+            30% { transform: translate(2px, -1px) rotate(0.8deg); }
+            45% { transform: translate(-1px, -2px) rotate(-0.5deg); }
+            60% { transform: translate(2px, 2px) rotate(0.5deg); }
+            75% { transform: translate(-2px, 0px) rotate(-0.8deg); }
+            90% { transform: translate(1px, -1px) rotate(0.5deg); }
+        }
+        .animate-curse-tremble {
+            animation: curseTremble 0.4s infinite;
+        }
+
+        /* 鬼火の明滅 */
+        @keyframes wispPulse {
+            0%, 100% { opacity: 0.75; filter: drop-shadow(0 0 8px rgba(45, 212, 191, 0.6)); }
+            50% { opacity: 1; filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.9)); }
+        }
+        .animate-wisp {
+            animation: wispPulse 2.5s ease-in-out infinite;
+        }
+
+        /* 特級怨霊のオーラ脈動 */
+        @keyframes bloodAura {
+            0%, 100% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.25), inset 0 0 12px rgba(239, 68, 68, 0.15); }
+            50% { box-shadow: 0 0 28px rgba(239, 68, 68, 0.55), inset 0 0 20px rgba(239, 68, 68, 0.3); }
+        }
+        .curse-card-severe {
+            animation: bloodAura 2s infinite;
+        }
+
+        /* 成仏昇天アニメーション */
+        @keyframes ascendToHeaven {
+            0% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+                filter: brightness(1);
+            }
+            35% {
+                opacity: 1;
+                transform: scale(1.03) translateY(-5px);
+                filter: brightness(1.8) drop-shadow(0 0 25px #fbbf24);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0.85) translateY(-60px);
+                filter: brightness(2.5) blur(4px);
+            }
+        }
+        .animate-ascend {
+            animation: ascendToHeaven 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            pointer-events: none;
+        }
+
+        /* お札スタンプ演出 */
+        @keyframes talismanSlap {
+            0% { transform: scale(2.5) rotate(-15deg); opacity: 0; }
+            60% { transform: scale(0.95) rotate(6deg); opacity: 1; }
+            100% { transform: scale(1) rotate(4deg); opacity: 1; }
+        }
+        .talisman-overlay {
+            animation: talismanSlap 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0c12;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #272c3f;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f4766;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-cursePurple selection:text-white pb-16">
+
+    <!-- トースト通知エリア（alertの代替） -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- 確認モーダル（confirmの代替） -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-obsidian border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+            <h3 id="modal-title" class="font-serif text-xl font-bold text-slate-100 mb-2">確認</h3>
+            <p id="modal-message" class="text-slate-300 text-sm mb-6 leading-relaxed">この操作を実行してもよろしいですか？</p>
+            <div class="flex justify-end gap-3">
+                <button id="modal-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium transition">
+                    やめる
+                </button>
+                <button id="modal-confirm" class="px-4 py-2 rounded-xl bg-bloodRed hover:bg-red-600 text-white text-sm font-bold shadow-lg shadow-red-900/40 transition">
+                    実行する
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ヘッダー＆仮想時計コントロールバー -->
+    <header class="sticky top-0 z-40 bg-abyss/90 backdrop-blur-md border-b border-slate-800/80 shadow-lg">
+        <div class="max-w-5xl mx-auto px-4 py-3 sm:py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <!-- ロゴ・タイトル -->
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-slate-950 border border-teal-500/40 flex items-center justify-center shadow-inner animate-wisp">
+                        <!-- ミニ鬼火アイコン -->
+                        <svg class="w-6 h-6 text-ghostTeal" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C12 2 7 7.5 7 12.5C7 15.5 9.2 18 12 18C14.8 18 17 15.5 17 12.5C17 10.5 15.8 8.2 14.5 6.8C14.5 6.8 14.8 9.2 13.2 10C13.8 7.5 12 2 12 2ZM12 22C14.5 22 16.5 20.8 17.5 19H6.5C7.5 20.8 9.5 22 12 22Z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-serif text-xl sm:text-2xl font-extrabold tracking-wider bg-gradient-to-r from-teal-300 via-slate-100 to-purple-300 bg-clip-text text-transparent">
+                            締切怨霊
+                        </h1>
+                        <p class="text-[11px] text-slate-400 tracking-wide">未完了の未練が呪いになる前に除霊せよ</p>
+                    </div>
+                </div>
+
+                <!-- 効果音ミュートボタン（モバイル用配置） -->
+                <button id="sound-toggle-mobile" onclick="toggleSound()" class="md:hidden p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-white transition" title="効果音切り替え">
+                    <span class="sound-icon text-sm">🔊 音あり</span>
+                </button>
+            </div>
+
+            <!-- 仮想時計・時間経過シミュレーター -->
+            <div class="flex flex-wrap items-center justify-between md:justify-end gap-2 bg-obsidian/90 border border-slate-800 rounded-2xl p-2 px-3">
+                <div class="flex items-center gap-2 mr-1">
+                    <span class="text-xs text-slate-400">🕰️ 仮想現在日:</span>
+                    <span id="virtual-date-display" class="font-serif font-bold text-sm sm:text-base text-teal-300 tracking-wide">2026年12月8日</span>
+                    <span id="time-offset-badge" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-700/50">+0日</span>
+                </div>
+                
+                <div class="flex items-center gap-1.5">
+                    <button onclick="advanceDays(1)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-medium text-slate-200 border border-slate-700 transition">
+                        +1日
+                    </button>
+                    <button onclick="advanceDays(3)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-purple-900/50 active:scale-95 text-xs font-medium text-purple-200 border border-purple-800/50 transition">
+                        +3日
+                    </button>
+                    <button onclick="advanceDays(7)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-red-900/50 active:scale-95 text-xs font-medium text-red-200 border border-red-800/50 transition">
+                        +7日
+                    </button>
+                    <button onclick="resetVirtualDate()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 text-xs text-slate-400 hover:text-slate-200 border border-slate-800 transition" title="現実の今日に戻す">
+                        今日
+                    </button>
+                </div>
+
+                <!-- 効果音ミュートボタン（デスクトップ用） -->
+                <button id="sound-toggle-desktop" onclick="toggleSound()" class="hidden md:flex items-center gap-1 ml-1 px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 transition" title="効果音オン/オフ">
+                    <span class="sound-icon">🔊</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+
+        <!-- ステータスサマリー＆呪い度メーター -->
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-obsidian/80 border border-slate-800 rounded-2xl p-3.5 flex flex-col justify-between">
+                <span class="text-xs text-slate-400">🌿 生前（期限内）</span>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                    <span id="stat-alive" class="font-serif text-2xl font-bold text-teal-400">0</span>
+                    <span class="text-xs text-slate-500">件</span>
+                </div>
+            </div>
+            <div class="bg-obsidian/80 border border-purple-900/40 rounded-2xl p-3.5 flex flex-col justify-between">
+                <span class="text-xs text-purple-300/80">👻 怨霊化（延滞中）</span>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                    <span id="stat-haunted" class="font-serif text-2xl font-bold text-purple-400">0</span>
+                    <span class="text-xs text-slate-500">体</span>
+                </div>
+            </div>
+            <div class="bg-obsidian/80 border border-red-900/40 rounded-2xl p-3.5 flex flex-col justify-between">
+                <span class="text-xs text-red-300/80">👹 うち特級怨霊(7日+)</span>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                    <span id="stat-severe" class="font-serif text-2xl font-bold text-bloodRed">0</span>
+                    <span class="text-xs text-slate-500">体</span>
+                </div>
+            </div>
+            <div class="bg-obsidian/80 border border-amber-900/40 rounded-2xl p-3.5 flex flex-col justify-between">
+                <span class="text-xs text-amber-300/80">🪦 成仏済み（墓場）</span>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                    <span id="stat-purified" class="font-serif text-2xl font-bold text-nirvanaGold">0</span>
+                    <span class="text-xs text-slate-500">柱</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 新規タスク登録フォーム（折り畳み可能＆常時アクセスしやすいデザイン） -->
+        <section class="bg-obsidian border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-serif text-lg font-bold text-slate-100 flex items-center gap-2">
+                    <span class="text-teal-400">🕯️</span> 新しいタスクに命を吹き込む
+                </h2>
+                <span class="text-xs text-slate-400 hidden sm:inline">期限を過ぎると怨霊へと変貌します</span>
+            </div>
+
+            <form id="task-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div class="sm:col-span-5">
+                    <label for="task-title" class="block text-xs text-slate-400 mb-1">タスク名 <span class="text-red-400">*</span></label>
+                    <input type="text" id="task-title" required placeholder="例：経費精算の書類を提出する" 
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-abyss border border-slate-700 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-teal-400 focus:ring-1 focus:ring-teal-400 transition">
+                </div>
+
+                <div class="sm:col-span-3">
+                    <label for="task-deadline" class="block text-xs text-slate-400 mb-1">締め切り日 <span class="text-red-400">*</span></label>
+                    <input type="date" id="task-deadline" required 
+                        class="w-full px-3 py-2.5 rounded-xl bg-abyss border border-slate-700 text-slate-100 text-sm focus:outline-none focus:border-teal-400 focus:ring-1 focus:ring-teal-400 transition [color-scheme:dark]">
+                </div>
+
+                <div class="sm:col-span-4">
+                    <label for="task-memo" class="block text-xs text-slate-400 mb-1">未練メモ（任意）</label>
+                    <input type="text" id="task-memo" placeholder="例：レシートが財布の中で眠っている…" 
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-abyss border border-slate-700 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-teal-400 focus:ring-1 focus:ring-teal-400 transition">
+                </div>
+
+                <div class="sm:col-span-12 flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <!-- クイック日付セットボタン -->
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-slate-500">締切クイック設定:</span>
+                        <button type="button" onclick="setQuickDeadline(0)" class="px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition">仮想今日</button>
+                        <button type="button" onclick="setQuickDeadline(1)" class="px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition">明日</button>
+                        <button type="button" onclick="setQuickDeadline(3)" class="px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition">3日後</button>
+                        <button type="button" onclick="setQuickDeadline(-2)" class="px-2 py-1 rounded-lg bg-purple-950/60 hover:bg-purple-900/60 text-purple-300 border border-purple-800/40 transition" title="最初から延滞状態で登録してすぐ怨霊を見る">2日前(即怨霊)</button>
+                    </div>
+
+                    <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 active:scale-95 text-slate-950 font-bold text-sm shadow-lg shadow-teal-900/30 transition flex items-center justify-center gap-2">
+                        <span>＋ タスクを登録する</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- タブ切り替え＆サンプルリセットバー -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <!-- メインタブ -->
+            <div class="flex p-1 bg-obsidian border border-slate-800 rounded-xl w-full sm:w-auto">
+                <button id="tab-active" onclick="switchTab('active')" class="flex-1 sm:flex-initial px-5 py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-2 bg-slate-800 text-teal-300 shadow">
+                    <span>👻 現世のタスク一覧</span>
+                    <span id="badge-active-count" class="px-2 py-0.5 text-xs rounded-full bg-slate-950 text-slate-200">0</span>
+                </button>
+                <button id="tab-graveyard" onclick="switchTab('graveyard')" class="flex-1 sm:flex-initial px-5 py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200">
+                    <span>🪦 成仏した墓場</span>
+                    <span id="badge-graveyard-count" class="px-2 py-0.5 text-xs rounded-full bg-slate-950 text-amber-300">0</span>
+                </button>
+            </div>
+
+            <!-- フィルタ＆デモデータ操作 -->
+            <div class="flex items-center justify-between sm:justify-end gap-2">
+                <select id="filter-status" onchange="renderAll()" class="px-3 py-1.5 rounded-xl bg-obsidian border border-slate-800 text-xs text-slate-300 focus:outline-none focus:border-slate-600">
+                    <option value="all">すべて表示（延滞順）</option>
+                    <option value="haunted">怨霊のみ表示</option>
+                    <option value="alive">生前（期限内）のみ</option>
+                </select>
+
+                <button onclick="confirmLoadSamples()" class="px-3 py-1.5 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700/70 transition" title="初期のサンプル怨霊たちを復元します">
+                    🔄 サンプル復元
+                </button>
+            </div>
+        </div>
+
+        <!-- 現世のタスク一覧（生前 ＆ 怨霊） -->
+        <section id="view-active" class="space-y-4">
+            <div id="active-tasks-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- JSで動的にカードを生成 -->
+            </div>
+
+            <!-- 空状態メッセージ -->
+            <div id="empty-active" class="hidden text-center py-16 px-4 bg-obsidian/50 border border-dashed border-slate-800 rounded-2xl">
+                <div class="text-4xl mb-3">✨</div>
+                <h3 class="font-serif text-lg font-bold text-slate-200 mb-1">現世に未練（タスク）は残っていません</h3>
+                <p class="text-xs text-slate-400 max-w-md mx-auto">すべてのタスクが成仏したか、まだ登録されていません。上のフォームから新しいタスクを登録するか、「サンプル復元」で怨霊を呼び出せます。</p>
+            </div>
+        </section>
+
+        <!-- 成仏したタスクの墓場 -->
+        <section id="view-graveyard" class="hidden space-y-4">
+            <div class="bg-gradient-to-r from-amber-950/30 via-obsidian to-amber-950/30 border border-amber-800/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-serif text-base font-bold text-amber-300 flex items-center gap-2">
+                        <span>⛩️</span> 成仏タスク供養霊園
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">完了し、未練を断ち切って昇天したタスクたちが安らかに眠っています。合掌して供養しましょう。</p>
+                </div>
+                <button id="clear-graveyard-btn" onclick="confirmClearGraveyard()" class="self-start sm:self-center px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-red-950/60 text-xs text-slate-400 hover:text-red-300 border border-slate-800 transition">
+                    墓場を更地にする
+                </button>
+            </div>
+
+            <div id="graveyard-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- JSで動的に墓石カードを生成 -->
+            </div>
+
+            <div id="empty-graveyard" class="hidden text-center py-16 px-4 bg-obsidian/50 border border-dashed border-slate-800 rounded-2xl">
+                <div class="text-4xl mb-3">🪦</div>
+                <h3 class="font-serif text-lg font-bold text-slate-300 mb-1">まだ墓石はありません</h3>
+                <p class="text-xs text-slate-400">現世のタスクや怨霊を「完了して成仏」させると、ここに墓石が建てられます。</p>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. 状態管理 & 定数定義
+        // ==========================================
+        const STORAGE_KEY = 'shimekiri_onryo_data_v1';
+
+        let appState = {
+            tasks: [],
+            graveyard: [],
+            dayOffset: 0, // 現実の今日からの日数オフセット（仮想時計用）
+            soundEnabled: true,
+            activeTab: 'active'
+        };
+
+        // 怨霊段階ごとの恨み節セリフテンプレート
+        const CURSE_QUOTES = {
+            alive: [
+                "まだ締め切り前だ…今のうちに終わらせれば、私は成仏せずに済むのに…",
+                "ふふ、まだ時間はあるね。でも油断していると、すぐ後ろに立つよ…？",
+                "平和な日々だね。締め切り当日になるまでは、大人しくしているよ。",
+                "今のうちに着手すれば、綺麗なまま完了できるよ。応援してるね。"
+            ],
+            minor: [ // 延滞 1〜2日（浮遊霊・小怨霊）
+                "あれ…？確か締め切り、過ぎてなかったかな…？気のせいかな…？",
+                "ねえ、忘れてないよね？ちょっとだけ、あなたの後ろに浮いてるよ…",
+                "まだ1〜2日の遅れだよ。今すぐやってくれれば、許してあげるからさ…",
+                "通知バッジが消えないの、私のせいかもね…ふふっ…"
+            ],
+            moderate: [ // 延滞 3〜6日（地縛霊・中怨霊）
+                "どうして…どうして後回しにするの…毎日あなたの画面を見ているよ…",
+                "他の楽しいことばかりして…私の存在、すっかり消したつもり？",
+                "じっとりと重くなってきたでしょう？あなたの肩と、このタスクの未練…",
+                "言い訳は聞き飽きたよ…早く終わらせて、私を楽にしてよ…"
+            ],
+            severe: [ // 延滞 7日以上（特級怨霊・大怨霊）
+                "許サナイ…絶対ニ完了サセルマデ、夢ノ中マデ呪イ続ケル…",
+                "コノ未練、墓場マデ一緒ニ持ッテイクツモリカ…？逃ガサナイゾ…",
+                "ナゼ放置シタ…ナゼ見捨テタ…オ前ノ集中力ヲ奪イ続ケテヤル…",
+                "呪呪呪呪呪…今スグ着手セヨ…サモナクバ永久ニ未完了ノ闇ヘ…"
+            ]
+        };
+
+        // ==========================================
+        // 2. Web Audio API による和風ホラー＆除霊サウンド
+        // ==========================================
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!appState.soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+
+                if (type === 'purify') {
+                    // 除霊・成仏の澄んだ鈴の音（おりん風ハーモニクス）
+                    const freqs = [1046.5, 1567.98, 2093.0, 2637.0]; // C6, G6, C7, E7
+                    freqs.forEach((f, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(f, now + idx * 0.04);
+                        
+                        gain.gain.setValueAtTime(0.001, now + idx * 0.04);
+                        gain.gain.exponentialRampToValueAtTime(0.12 / (idx + 1), now + idx * 0.04 + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
+
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.04);
+                        osc.stop(now + 1.5);
+                    });
+                } else if (type === 'curse') {
+                    // 怨霊の声・不気味な低い唸り音
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(130, now);
+                    osc.frequency.exponentialRampToValueAtTime(65, now + 0.45);
+
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(320, now);
+
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.52);
+                } else if (type === 'time') {
+                    // 時計の針が進む音
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(600, now);
+                    osc.frequency.exponentialRampToValueAtTime(200, now + 0.08);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } else if (type === 'pray') {
+                    // 合掌・木魚風のポクッという音
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(380, now);
+                    osc.frequency.exponentialRampToValueAtTime(190, now + 0.12);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.16);
+                }
+            } catch (e) {
+                console.warn('Audio playback skipped:', e);
+            }
+        }
+
+        function toggleSound() {
+            appState.soundEnabled = !appState.soundEnabled;
+            updateSoundIcons();
+            saveState();
+            if (appState.soundEnabled) {
+                playSound('time');
+                showToast('効果音をオンにしました', 'info');
+            }
+        }
+
+        function updateSoundIcons() {
+            const icons = document.querySelectorAll('.sound-icon');
+            icons.forEach(el => {
+                if (el.id === 'sound-toggle-mobile' || el.parentElement.id === 'sound-toggle-mobile') {
+                    el.textContent = appState.soundEnabled ? '🔊 音あり' : '🔇 ミュート';
+                } else {
+                    el.textContent = appState.soundEnabled ? '🔊' : '🔇';
+                }
+            });
+        }
+
+        // ==========================================
+        // 3. 日付ユーティリティ（仮想時計対応）
+        // ==========================================
+        function getRealTodayStr() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function addDaysToDateStr(dateStr, days) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const date = new Date(y, m - 1, d);
+            date.setDate(date.getDate() + days);
+            const ny = date.getFullYear();
+            const nm = String(date.getMonth() + 1).padStart(2, '0');
+            const nd = String(date.getDate()).padStart(2, '0');
+            return `${ny}-${nm}-${nd}`;
+        }
+
+        function getVirtualTodayStr() {
+            return addDaysToDateStr(getRealTodayStr(), appState.dayOffset);
+        }
+
+        // 2つのYYYY-MM-DD文字列の差分日数 (target - base)
+        // 負の値なら延滞（例: -3 は3日延滞）、0なら今日が締切、正の値なら残り日数
+        function getDiffDays(deadlineStr, currentStr) {
+            const [y1, m1, d1] = deadlineStr.split('-').map(Number);
+            const [y2, m2, d2] = currentStr.split('-').map(Number);
+            const t1 = Date.UTC(y1, m1 - 1, d1);
+            const t2 = Date.UTC(y2, m2 - 1, d2);
+            return Math.round((t1 - t2) / (1000 * 60 * 60 * 24));
+        }
+
+        function formatJapaneseDate(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return `${y}年${m}月${d}日`;
+        }
+
+        // ==========================================
+        // 4. サンプルデータ＆永続化 (localStorage)
+        // ==========================================
+        function createDefaultSamples() {
+            const today = getRealTodayStr();
+            return {
+                tasks: [
+                    {
+                        id: 'sample-1',
+                        title: '月末の経費精算レポート提出',
+                        deadline: addDaysToDateStr(today, -15), // 15日延滞（特級怨霊）
+                        memo: '領収書の束がデスクの奥で化石化している…',
+                        quoteIndex: 0,
+                        createdAt: addDaysToDateStr(today, -20)
+                    },
+                    {
+                        id: 'sample-2',
+                        title: '歯医者の定期検診を予約する',
+                        deadline: addDaysToDateStr(today, -5), // 5日延滞（中怨霊）
+                        memo: '電話するのが億劫で先延ばしにしている',
+                        quoteIndex: 1,
+                        createdAt: addDaysToDateStr(today, -10)
+                    },
+                    {
+                        id: 'sample-3',
+                        title: '読みかけの技術書を1章進める',
+                        deadline: addDaysToDateStr(today, -1), // 1日延滞（小怨霊）
+                        memo: 'しおりを挟んだまま昨日が過ぎた…',
+                        quoteIndex: 0,
+                        createdAt: addDaysToDateStr(today, -4)
+                    },
+                    {
+                        id: 'sample-4',
+                        title: '週末の旅行パッキング準備',
+                        deadline: addDaysToDateStr(today, 2), // あと2日（生前）
+                        memo: 'まだ生きてるタスク。今のうちに終わらせよう！',
+                        quoteIndex: 0,
+                        createdAt: today
+                    }
+                ],
+                graveyard: [
+                    {
+                        id: 'grave-1',
+                        title: '住民税の振り込み手続き',
+                        deadline: addDaysToDateStr(today, -3),
+                        purifiedDate: addDaysToDateStr(today, -1),
+                        overdueDaysAtPurify: 2,
+                        prayers: 3
+                    }
+                ],
+                dayOffset: 0,
+                soundEnabled: true,
+                activeTab: 'active'
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = { ...appState, ...parsed };
+                } else {
+                    appState = createDefaultSamples();
+                    saveState();
+                }
+            } catch (e) {
+                console.error('Failed to load state:', e);
+                appState = createDefaultSamples();
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Failed to save state:', e);
+            }
+        }
+
+        // ==========================================
+        // 5. 怨霊イラストSVGジェネレーター
+        // ==========================================
+        function getGhostSVG(stage) {
+            if (stage === 'alive') {
+                // 生前（穏やかな人魂・灯火モチーフ）
+                return `
+                <svg class="w-16 h-16 animate-float-gentle text-teal-400" viewBox="0 0 100 100" fill="none">
+                    <circle cx="50" cy="52" r="32" fill="url(#aliveGlow)" opacity="0.35"/>
+                    <path d="M50 18C50 18 30 38 30 56C30 68 39 76 50 76C61 76 70 68 70 56C70 47 64 38 59 33C59 33 60 43 54 46C56 36 50 18 50 18Z" fill="url(#aliveBody)"/>
+                    <circle cx="44" cy="56" r="2.5" fill="#0f172a"/>
+                    <circle cx="56" cy="56" r="2.5" fill="#0f172a"/>
+                    <path d="M47 62Q50 65 53 62" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+                    <defs>
+                        <radialGradient id="aliveGlow" cx="0.5" cy="0.5" r="0.5">
+                            <stop offset="0%" stop-color="#2dd4bf"/>
+                            <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0"/>
+                        </radialGradient>
+                        <linearGradient id="aliveBody" x1="50" y1="18" x2="50" y2="76" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#99f6e4"/>
+                            <stop offset="100%" stop-color="#14b8a6"/>
+                        </linearGradient>
+                    </defs>
+                </svg>`;
+            }
+
+            if (stage === 'minor') {
+                // 延滞1〜2日：浮遊霊・小怨霊（青白いちょっと恨めしそうな可愛いお化け）
+                return `
+                <svg class="w-16 h-16 animate-float-gentle" viewBox="0 0 100 100" fill="none">
+                    <circle cx="50" cy="50" r="38" fill="url(#minorAura)" opacity="0.4"/>
+                    <!-- 幽霊本体 -->
+                    <path d="M26 52C26 34 36 22 50 22C64 22 74 34 74 52V78L66 71L58 79L50 71L42 79L34 71L26 78V52Z" fill="url(#minorBody)"/>
+                    <!-- 恨めしそうな目 -->
+                    <ellipse cx="41" cy="46" rx="3.5" ry="4.5" fill="#0f172a"/>
+                    <ellipse cx="59" cy="46" rx="3.5" ry="4.5" fill="#0f172a"/>
+                    <circle cx="40" cy="44.5" r="1.2" fill="#38bdf8"/>
+                    <circle cx="58" cy="44.5" r="1.2" fill="#38bdf8"/>
+                    <!-- 困り眉 -->
+                    <path d="M35 39L45 41" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M65 39L55 41" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+                    <!-- 波打つ口 -->
+                    <path d="M44 57Q47 54 50 57T56 57" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                    <!-- 小さな鬼火 -->
+                    <circle cx="20" cy="36" r="3" fill="#38bdf8" opacity="0.8"/>
+                    <circle cx="80" cy="42" r="2.5" fill="#38bdf8" opacity="0.7"/>
+                    <defs>
+                        <radialGradient id="minorAura" cx="0.5" cy="0.5" r="0.5">
+                            <stop offset="0%" stop-color="#38bdf8"/>
+                            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+                        </radialGradient>
+                        <linearGradient id="minorBody" x1="50" y1="22" x2="50" y2="79" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#e0f2fe"/>
+                            <stop offset="100%" stop-color="#7dd3fc"/>
+                        </linearGradient>
+                    </defs>
+                </svg>`;
+            }
+
+            if (stage === 'moderate') {
+                // 延滞3〜6日：地縛霊・中怨霊（紫の怨念オーラ、鋭い眼光、うねる影）
+                return `
+                <svg class="w-16 h-16 animate-float-gentle" viewBox="0 0 100 100" fill="none">
+                    <circle cx="50" cy="50" r="42" fill="url(#modAura)" opacity="0.55"/>
+                    <!-- 怨念の揺らぎ -->
+                    <path d="M22 54C22 31 35 18 50 18C65 18 78 31 78 54C78 66 73 76 76 84L65 76L56 85L50 75L44 85L35 76L24 84C27 76 22 66 22 54Z" fill="url(#modBody)"/>
+                    <!-- 縦線（陰鬱エフェクト） -->
+                    <path d="M34 25V36M40 22V34M60 22V34M66 25V36" stroke="#3b0764" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+                    <!-- 光る紫の目 -->
+                    <path d="M35 45L45 49L36 51Z" fill="#f0abfc"/>
+                    <path d="M65 45L55 49L64 51Z" fill="#f0abfc"/>
+                    <!-- 怨みの口 -->
+                    <path d="M41 61C45 57 55 57 59 61C56 65 44 65 41 61Z" fill="#2e1065"/>
+                    <!-- 浮遊する人魂 -->
+                    <path d="M16 32C16 32 12 37 12 41C12 43.5 13.8 45 16 45C18.2 45 20 43.5 20 41C20 37 16 32 16 32Z" fill="#c084fc"/>
+                    <path d="M84 28C84 28 80 33 80 37C80 39.5 81.8 41 84 41C86.2 41 88 39.5 88 37C88 33 84 28 84 28Z" fill="#c084fc"/>
+                    <defs>
+                        <radialGradient id="modAura" cx="0.5" cy="0.5" r="0.5">
+                            <stop offset="0%" stop-color="#a855f7"/>
+                            <stop offset="100%" stop-color="#a855f7" stop-opacity="0"/>
+                        </radialGradient>
+                        <linearGradient id="modBody" x1="50" y1="18" x2="50" y2="85" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#d8b4fe"/>
+                            <stop offset="60%" stop-color="#7e22ce"/>
+                            <stop offset="100%" stop-color="#3b0764"/>
+                        </linearGradient>
+                    </defs>
+                </svg>`;
+            }
+
+            // 延滞7日以上：特級怨霊・大怨霊（赤黒い禍々しいオーラ、角、裂けた口、鎖）
+            return `
+            <svg class="w-16 h-16 animate-curse-tremble" viewBox="0 0 100 100" fill="none">
+                <circle cx="50" cy="50" r="46" fill="url(#severeAura)" opacity="0.7"/>
+                <!-- 鬼の角 -->
+                <path d="M33 27L24 12L41 22Z" fill="#ef4444"/>
+                <path d="M67 27L76 12L59 22Z" fill="#ef4444"/>
+                <!-- 禍々しい怨霊本体 -->
+                <path d="M20 55C20 30 33 17 50 17C67 17 80 30 80 55C80 70 72 78 78 88L65 79L57 89L50 78L43 89L35 79L22 88C28 78 20 70 20 55Z" fill="url(#severeBody)" stroke="#ef4444" stroke-width="1.2"/>
+                <!-- 額の呪印 -->
+                <path d="M50 24V34M46 28H54" stroke="#fca5a5" stroke-width="2" stroke-linecap="round"/>
+                <!-- 血走った眼光 -->
+                <path d="M32 43L46 49L34 52Z" fill="#fef08a"/>
+                <path d="M68 43L54 49L66 52Z" fill="#fef08a"/>
+                <circle cx="38" cy="48" r="1.5" fill="#dc2626"/>
+                <circle cx="62" cy="48" r="1.5" fill="#dc2626"/>
+                <!-- ギザギザの怨嗟の口 -->
+                <path d="M36 62L41 58L45 63L50 58L55 63L59 58L64 62L59 68L50 65L41 68Z" fill="#450a0a" stroke="#f87171" stroke-width="1"/>
+                <defs>
+                    <radialGradient id="severeAura" cx="0.5" cy="0.5" r="0.5">
+                        <stop offset="0%" stop-color="#ef4444"/>
+                        <stop offset="65%" stop-color="#7f1d1d" stop-opacity="0.5"/>
+                        <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+                    </radialGradient>
+                    <linearGradient id="severeBody" x1="50" y1="17" x2="50" y2="89" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#450a0a"/>
+                        <stop offset="50%" stop-color="#991b1b"/>
+                        <stop offset="100%" stop-color="#18181b"/>
+                    </linearGradient>
+                </defs>
+            </svg>`;
+        }
+
+        // ==========================================
+        // 6. タスク評価・メタデータ取得
+        // ==========================================
+        function evaluateTaskStatus(task) {
+            const virtualToday = getVirtualTodayStr();
+            const diffDays = getDiffDays(task.deadline, virtualToday);
+
+            if (diffDays >= 0) {
+                return {
+                    stage: 'alive',
+                    isHaunted: false,
+                    overdueDays: 0,
+                    daysLeft: diffDays,
+                    rankLabel: diffDays === 0 ? '⚠️ 本日締め切り！' : `🌿 生前（あと${diffDays}日）`,
+                    badgeClass: diffDays === 0 
+                        ? 'bg-amber-950/80 text-amber-300 border-amber-600/50' 
+                        : 'bg-teal-950/70 text-teal-300 border-teal-700/50',
+                    cardClass: 'bg-obsidian/90 border-slate-800 hover:border-teal-700/60',
+                    quoteBgClass: 'bg-slate-900/90 border-slate-800 text-slate-300'
+                };
+            }
+
+            const overdue = Math.abs(diffDays);
+            if (overdue <= 2) {
+                return {
+                    stage: 'minor',
+                    isHaunted: true,
+                    overdueDays: overdue,
+                    daysLeft: 0,
+                    rankLabel: `👻 浮遊霊（${overdue}日延滞）`,
+                    badgeClass: 'bg-sky-950/90 text-sky-300 border-sky-600/60',
+                    cardClass: 'bg-gradient-to-br from-obsidian to-sky-950/25 border-sky-800/60 hover:border-sky-500/70 shadow-lg shadow-sky-950/20',
+                    quoteBgClass: 'bg-sky-950/40 border-sky-800/50 text-sky-100'
+                };
+            }
+
+            if (overdue <= 6) {
+                return {
+                    stage: 'moderate',
+                    isHaunted: true,
+                    overdueDays: overdue,
+                    daysLeft: 0,
+                    rankLabel: `😈 地縛霊・中怨霊（${overdue}日延滞）`,
+                    badgeClass: 'bg-purple-950/90 text-purple-300 border-purple-500/60',
+                    cardClass: 'bg-gradient-to-br from-obsidian to-purple-950/35 border-purple-700/70 hover:border-purple-500 shadow-lg shadow-purple-950/30',
+                    quoteBgClass: 'bg-purple-950/50 border-purple-700/50 text-purple-100'
+                };
+            }
+
+            return {
+                stage: 'severe',
+                isHaunted: true,
+                overdueDays: overdue,
+                daysLeft: 0,
+                rankLabel: `👹 特級怨霊（${overdue}日延滞）`,
+                badgeClass: 'bg-red-950 text-red-300 border-red-500 font-bold animate-pulse',
+                cardClass: 'bg-gradient-to-br from-obsidian via-red-950/30 to-black border-red-600/80 curse-card-severe',
+                quoteBgClass: 'bg-red-950/60 border-red-700/70 text-red-100 font-serif tracking-wide'
+            };
+        }
+
+        // ==========================================
+        // 7. ユーザーアクション（登録・時間操作・除霊・供養）
+        // ==========================================
+        document.getElementById('task-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const titleInput = document.getElementById('task-title');
+            const deadlineInput = document.getElementById('task-deadline');
+            const memoInput = document.getElementById('task-memo');
+
+            const title = titleInput.value.trim();
+            const deadline = deadlineInput.value;
+            const memo = memoInput.value.trim();
+
+            if (!title || !deadline) return;
+
+            const newTask = {
+                id: 'task-' + Date.now(),
+                title,
+                deadline,
+                memo,
+                quoteIndex: Math.floor(Math.random() * 4),
+                createdAt: getVirtualTodayStr()
+            };
+
+            appState.tasks.unshift(newTask);
+            saveState();
+
+            // 登録した時点で延滞していたら呪い音、期限内なら時計音
+            const evalInfo = evaluateTaskStatus(newTask);
+            if (evalInfo.isHaunted) {
+                playSound('curse');
+                showToast(`「${title}」は既に怨霊として現世に現れました…！`, 'curse');
+            } else {
+                playSound('time');
+                showToast(`タスク「${title}」を登録しました`, 'success');
+            }
+
+            titleInput.value = '';
+            memoInput.value = '';
+            if (appState.activeTab !== 'active') {
+                switchTab('active');
+            } else {
+                renderAll();
+            }
+        });
+
+        function setQuickDeadline(daysFromVirtualToday) {
+            const target = addDaysToDateStr(getVirtualTodayStr(), daysFromVirtualToday);
+            document.getElementById('task-deadline').value = target;
+        }
+
+        // 仮想時計を進める
+        function advanceDays(days) {
+            const prevHauntedCount = appState.tasks.filter(t => evaluateTaskStatus(t).isHaunted).length;
+            appState.dayOffset += days;
+            saveState();
+            renderAll();
+
+            const newHauntedCount = appState.tasks.filter(t => evaluateTaskStatus(t).isHaunted).length;
+            if (newHauntedCount > prevHauntedCount) {
+                playSound('curse');
+                showToast(`⏳ ${days}日経過… 新たに ${newHauntedCount - prevHauntedCount} 件のタスクが怨霊化しました！`, 'curse');
+            } else {
+                playSound('time');
+                showToast(`⏳ 仮想時計を ${days}日 進めました`, 'info');
+            }
+        }
+
+        function resetVirtualDate() {
+            appState.dayOffset = 0;
+            saveState();
+            playSound('time');
+            renderAll();
+            showToast('🕰️ 仮想時計を現実の「今日」に戻しました', 'info');
+        }
+
+        // 恨み節のセリフを切り替える
+        function cycleQuote(taskId) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            task.quoteIndex = (task.quoteIndex + 1) % 4;
+            saveState();
+            
+            const status = evaluateTaskStatus(task);
+            if (status.isHaunted) {
+                playSound('curse');
+            } else {
+                playSound('time');
+            }
+            renderAll();
+        }
+
+        // タスク完了＆成仏（除霊）アクション
+        function purifyTask(taskId) {
+            const taskIndex = appState.tasks.findIndex(t => t.id === taskId);
+            if (taskIndex === -1) return;
+
+            const task = appState.tasks[taskIndex];
+            const status = evaluateTaskStatus(task);
+            const cardEl = document.getElementById(`card-${taskId}`);
+
+            // 鈴の音を鳴らす
+            playSound('purify');
+
+            // お札演出＋昇天アニメーションを実行してからデータ移動
+            if (cardEl) {
+                const talisman = document.createElement('div');
+                talisman.className = 'talisman-overlay absolute inset-0 z-20 flex items-center justify-center bg-amber-500/10 backdrop-blur-[1px] rounded-2xl pointer-events-none';
+                talisman.innerHTML = `
+                    <div class="bg-amber-100 text-red-700 border-4 border-red-600 px-5 py-2.5 rounded shadow-2xl font-serif font-extrabold text-2xl tracking-widest transform rotate-6">
+                        除霊完了・成仏
+                    </div>
+                `;
+                cardEl.appendChild(talisman);
+
+                setTimeout(() => {
+                    cardEl.classList.add('animate-ascend');
+                }, 250);
+            }
+
+            setTimeout(() => {
+                // 墓場データへ追加
+                appState.graveyard.unshift({
+                    id: 'grave-' + Date.now(),
+                    title: task.title,
+                    deadline: task.deadline,
+                    purifiedDate: getVirtualTodayStr(),
+                    overdueDaysAtPurify: status.overdueDays,
+                    prayers: 1
+                });
+
+                // 現世リストから削除
+                appState.tasks.splice(taskIndex, 1);
+                saveState();
+                renderAll();
+
+                const msg = status.isHaunted 
+                    ? `✨ 延滞${status.overdueDays}日の怨霊「${task.title}」を成仏させました！`
+                    : `✨ 期限内に「${task.title}」を完了し、安らかに成仏させました！`;
+                showToast(msg, 'purify');
+            }, 950);
+        }
+
+        // タスク削除（消滅）
+        function deleteTask(taskId) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            openConfirmModal(
+                'タスクの消去',
+                `「${task.title}」を成仏させずに現世から消去しますか？（墓場には残りません）`,
+                () => {
+                    appState.tasks = appState.tasks.filter(t => t.id !== taskId);
+                    saveState();
+                    renderAll();
+                    showToast('タスクを消去しました', 'info');
+                }
+            );
+        }
+
+        // 墓場で合掌・供養する
+        function prayForGrave(graveId) {
+            const grave = appState.graveyard.find(g => g.id === graveId);
+            if (!grave) return;
+            grave.prayers = (grave.prayers || 0) + 1;
+            saveState();
+            playSound('pray');
+            renderAll();
+            showToast(`🙏 「${grave.title}」に手を合わせました（供養 ${grave.prayers}回）`, 'purify');
+        }
+
+        // サンプルデータの復元
+        function confirmLoadSamples() {
+            openConfirmModal(
+                'サンプル怨霊の復元',
+                '現在のタスクと墓場のデータをリセットし、初期のサンプル怨霊たち（期限内・1日延滞・5日延滞・15日延滞）を呼び出しますか？',
+                () => {
+                    appState = createDefaultSamples();
+                    saveState();
+                    setQuickDeadline(1);
+                    renderAll();
+                    playSound('curse');
+                    showToast('👻 サンプル怨霊たちを現世に呼び出しました', 'curse');
+                }
+            );
+        }
+
+        // 墓場の全消去
+        function confirmClearGraveyard() {
+            if (appState.graveyard.length === 0) return;
+            openConfirmModal(
+                '墓場の整理',
+                '成仏したタスクの記録（墓石）をすべて更地にしますか？',
+                () => {
+                    appState.graveyard = [];
+                    saveState();
+                    renderAll();
+                    showToast('墓場を更地にしました', 'info');
+                }
+            );
+        }
+
+        // ==========================================
+        // 8. UI描画 (Rendering)
+        // ==========================================
+        function switchTab(tabName) {
+            appState.activeTab = tabName;
+            saveState();
+
+            const tabActive = document.getElementById('tab-active');
+            const tabGrave = document.getElementById('tab-graveyard');
+            const viewActive = document.getElementById('view-active');
+            const viewGrave = document.getElementById('view-graveyard');
+            const filterSelect = document.getElementById('filter-status');
+
+            if (tabName === 'active') {
+                tabActive.className = 'flex-1 sm:flex-initial px-5 py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-2 bg-slate-800 text-teal-300 shadow';
+                tabGrave.className = 'flex-1 sm:flex-initial px-5 py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200';
+                viewActive.classList.remove('hidden');
+                viewGrave.classList.add('hidden');
+                filterSelect.classList.remove('hidden');
+            } else {
+                tabGrave.className = 'flex-1 sm:flex-initial px-5 py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-2 bg-slate-800 text-amber-300 shadow';
+                tabActive.className = 'flex-1 sm:flex-initial px-5 py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200';
+                viewGrave.classList.remove('hidden');
+                viewActive.classList.add('hidden');
+                filterSelect.classList.add('hidden');
+            }
+            renderAll();
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function renderAll() {
+            // 1. 仮想時計の更新
+            const virtualToday = getVirtualTodayStr();
+            document.getElementById('virtual-date-display').textContent = formatJapaneseDate(virtualToday);
+            const offsetBadge = document.getElementById('time-offset-badge');
+            if (appState.dayOffset > 0) {
+                offsetBadge.textContent = `+${appState.dayOffset}日経過中`;
+                offsetBadge.classList.remove('hidden');
+            } else {
+                offsetBadge.classList.add('hidden');
+            }
+
+            // 2. タスクの評価と統計カウント
+            let aliveCount = 0;
+            let hauntedCount = 0;
+            let severeCount = 0;
+
+            const evaluatedTasks = appState.tasks.map(task => {
+                const status = evaluateTaskStatus(task);
+                if (!status.isHaunted) {
+                    aliveCount++;
+                } else {
+                    hauntedCount++;
+                    if (status.stage === 'severe') severeCount++;
+                }
+                return { task, status };
+            });
+
+            // 統計バッジ更新
+            document.getElementById('stat-alive').textContent = aliveCount;
+            document.getElementById('stat-haunted').textContent = hauntedCount;
+            document.getElementById('stat-severe').textContent = severeCount;
+            document.getElementById('stat-purified').textContent = appState.graveyard.length;
+            document.getElementById('badge-active-count').textContent = appState.tasks.length;
+            document.getElementById('badge-graveyard-count').textContent = appState.graveyard.length;
+
+            // 3. 現世タスク一覧の描画
+            const filterVal = document.getElementById('filter-status').value;
+            let filteredTasks = evaluatedTasks;
+            if (filterVal === 'haunted') {
+                filteredTasks = evaluatedTasks.filter(item => item.status.isHaunted);
+            } else if (filterVal === 'alive') {
+                filteredTasks = evaluatedTasks.filter(item => !item.status.isHaunted);
+            }
+
+            // ソート：延滞日数が長い順（より強い怨霊が上）→ 締め切りが近い順
+            filteredTasks.sort((a, b) => {
+                if (a.status.overdueDays !== b.status.overdueDays) {
+                    return b.status.overdueDays - a.status.overdueDays;
+                }
+                return a.status.daysLeft - b.status.daysLeft;
+            });
+
+            const activeGrid = document.getElementById('active-tasks-grid');
+            const emptyActive = document.getElementById('empty-active');
+
+            if (filteredTasks.length === 0) {
+                activeGrid.innerHTML = '';
+                emptyActive.classList.remove('hidden');
+            } else {
+                emptyActive.classList.add('hidden');
+                activeGrid.innerHTML = filteredTasks.map(({ task, status }) => {
+                    const quotes = CURSE_QUOTES[status.stage];
+                    const quote = quotes[task.quoteIndex % quotes.length];
+                    const ghostSVG = getGhostSVG(status.stage);
+
+                    return `
+                    <article id="card-${task.id}" class="relative overflow-hidden border rounded-2xl p-4 sm:p-5 transition-all duration-300 flex flex-col justify-between ${status.cardClass}">
+                        <div>
+                            <!-- 上段：ステータスバッジ＆締め切り日 -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <span class="text-xs px-2.5 py-1 rounded-full border ${status.badgeClass}">
+                                    ${status.rankLabel}
+                                </span>
+                                <span class="text-xs text-slate-400">
+                                    締切: <strong class="text-slate-200">${formatJapaneseDate(task.deadline)}</strong>
+                                </span>
+                            </div>
+
+                            <!-- 中段：怨霊ビジュアル＆タスク情報 -->
+                            <div class="flex items-start gap-3.5 mb-3">
+                                <div class="shrink-0 bg-abyss/80 border border-slate-800/80 rounded-2xl p-1.5 flex items-center justify-center">
+                                    ${ghostSVG}
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <h3 class="font-serif text-lg font-bold text-slate-100 leading-snug break-words">
+                                        ${escapeHTML(task.title)}
+                                    </h3>
+                                    ${task.memo ? `
+                                        <p class="text-xs text-slate-400 mt-1 break-words">
+                                            📝 未練: ${escapeHTML(task.memo)}
+                                        </p>
+                                    ` : ''}
+                                </div>
+                            </div>
+
+                            <!-- 恨み節吹き出し -->
+                            <div class="relative rounded-xl border p-3 mb-4 text-xs sm:text-sm leading-relaxed ${status.quoteBgClass}">
+                                <div class="flex items-start justify-between gap-2">
+                                    <p class="flex-1">「${escapeHTML(quote)}」</p>
+                                    <button onclick="cycleQuote('${task.id}')" class="shrink-0 text-[11px] px-2 py-1 rounded-lg bg-black/30 hover:bg-black/50 text-slate-300 hover:text-white transition" title="別の恨み節を聞く">
+                                        💬 聞く
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 下段：除霊（成仏）＆削除アクション -->
+                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
+                            <button onclick="deleteTask('${task.id}')" class="px-3 py-2 rounded-xl text-xs text-slate-500 hover:text-red-400 hover:bg-red-950/30 transition">
+                                消去
+                            </button>
+
+                            <button onclick="purifyTask('${task.id}')" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition active:scale-95 flex items-center justify-center gap-2 shadow-lg ${
+                                status.isHaunted 
+                                ? 'bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 shadow-amber-900/30' 
+                                : 'bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 shadow-teal-900/30'
+                            }">
+                                <span>🙏 ${status.isHaunted ? '完了して除霊・成仏させる' : '完了して成仏させる'}</span>
+                            </button>
+                        </div>
+                    </article>
+                    `;
+                }).join('');
+            }
+
+            // 4. 成仏した墓場の描画
+            const graveGrid = document.getElementById('graveyard-grid');
+            const emptyGrave = document.getElementById('empty-graveyard');
+
+            if (appState.graveyard.length === 0) {
+                graveGrid.innerHTML = '';
+                emptyGrave.classList.remove('hidden');
+            } else {
+                emptyGrave.classList.add('hidden');
+                graveGrid.innerHTML = appState.graveyard.map(grave => {
+                    const overdueBadge = grave.overdueDaysAtPurify > 0
+                        ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-purple-950/70 text-purple-300 border border-purple-800/50">延滞${grave.overdueDaysAtPurify}日で除霊</span>`
+                        : `<span class="text-[11px] px-2 py-0.5 rounded-full bg-teal-950/70 text-teal-300 border border-teal-800/50">期限内に天寿を全う</span>`;
+
+                    return `
+                    <article class="bg-gradient-to-b from-slate-900 to-obsidian border border-amber-900/30 rounded-2xl p-4 flex flex-col justify-between shadow-md hover:border-amber-600/40 transition">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                ${overdueBadge}
+                                <span class="text-[11px] text-amber-300/80">✨ 成仏済</span>
+                            </div>
+
+                            <div class="flex items-center gap-3 mb-3">
+                                <!-- 墓石SVGアイコン -->
+                                <div class="shrink-0 w-12 h-14 flex items-center justify-center">
+                                    <svg class="w-11 h-13" viewBox="0 0 64 76" fill="none">
+                                        <!-- 後光 -->
+                                        <circle cx="32" cy="30" r="24" fill="url(#nirvanaLight)" opacity="0.35"/>
+                                        <!-- 墓石本体 -->
+                                        <path d="M18 18C18 13.5 21.5 10 26 10H38C42.5 10 46 13.5 46 18V56H18V18Z" fill="#475569" stroke="#94a3b8" stroke-width="1.5"/>
+                                        <!-- 台座 -->
+                                        <rect x="12" y="56" width="40" height="7" rx="2" fill="#334155" stroke="#64748b" stroke-width="1"/>
+                                        <rect x="8" y="63" width="48" height="7" rx="2" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+                                        <!-- 刻印 -->
+                                        <text x="32" y="31" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="serif" font-weight="bold">成</text>
+                                        <text x="32" y="43" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="serif" font-weight="bold">仏</text>
+                                        <defs>
+                                            <radialGradient id="nirvanaLight" cx="0.5" cy="0.5" r="0.5">
+                                                <stop offset="0%" stop-color="#fbbf24"/>
+                                                <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+                                            </radialGradient>
+                                        </defs>
+                                    </svg>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <h4 class="font-serif font-bold text-slate-200 text-sm sm:text-base line-through decoration-amber-500/50 break-words">
+                                        ${escapeHTML(grave.title)}
+                                    </h4>
+                                    <p class="text-[11px] text-slate-400 mt-1">
+                                        ${formatJapaneseDate(grave.purifiedDate)} 昇天
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2.5 border-t border-slate-800/80 flex items-center justify-between">
+                            <span class="text-xs text-slate-400">
+                                供養数: <strong class="text-amber-300">${grave.prayers || 1}</strong> 南無
+                            </span>
+                            <button onclick="prayForGrave('${grave.id}')" class="px-3 py-1.5 rounded-xl bg-amber-950/50 hover:bg-amber-900/60 active:scale-95 text-amber-200 border border-amber-700/40 text-xs font-medium transition flex items-center gap-1">
+                                <span>🙏 合掌する</span>
+                            </button>
+                        </div>
+                    </article>
+                    `;
+                }).join('');
+            }
+        }
+
+        // ==========================================
+        // 9. トースト＆カスタムモーダル制御
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let colors = 'bg-slate-900 border-slate-700 text-slate-100';
+            if (type === 'purify') colors = 'bg-amber-950/95 border-amber-500/70 text-amber-100';
+            if (type === 'curse') colors = 'bg-purple-950/95 border-purple-500/70 text-purple-100';
+            if (type === 'success') colors = 'bg-teal-950/95 border-teal-500/70 text-teal-100';
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 ${colors}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        let modalCallback = null;
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            modalCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            modalCallback = null;
+        }
+
+        document.getElementById('modal-cancel').addEventListener('click', closeConfirmModal);
+        document.getElementById('modal-confirm').addEventListener('click', () => {
+            if (modalCallback) modalCallback();
+            closeConfirmModal();
+        });
+
+        // ==========================================
+        // 10. 初期化
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateSoundIcons();
+            setQuickDeadline(1); // デフォルトの締切入力欄を「明日」に設定
+            switchTab(appState.activeTab || 'active');
+        });
+    </script>
+</body>
+</html>
